@@ -1,0 +1,69 @@
+# Virtual Environments (Folder Virtual Python)
+venv/
+.venv/
+webapp/venv/
+env/
+ENV/
+
+# Python caching
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Jupyter Notebook Checkpoints
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# Dataset (Abaikan seluruh folder & file log dataset yang besar)
+Dataset/*
+*.labeled
+*.log
+*.csv
+*.xlsx
+*.xls
+*.tar.gz
+*.zip
+
+# Abaikan Folder Hasil & Eksperimen Tambahan
+cross_dataset_results/
+cross_family_results/
+model_50k_results/
+modelfiks/
+proportional_cross_dataset_results/
+traditional_split_results/
+
+# Abaikan Script Eksperimen / Uji Coba Lainnya
+DDoS_fiksss.ipynb
+comparison_full.py
+comparison_full_shap.ipynb
+comparison_full_shap_2.ipynb
+comparison_no60.py
+create_dataset_no60.py
+ctu34_model.py
+ctu_individual_models.py
+diagnose_ctu60.py
+model_comparison.py
+model_tree_nontree.py
+save_best_models.py
+shap_analysis.py
+Rf_model_v2.py
+XGBoost_model_v2.py
+
+# Pengecualian: Berkas yang WAJIB dimasukkan
+!webapp/sample_10.csv
+!Dataset/sample_10.csv
+!webapp/Sample_10.csv
+!Dataset/Sample_10.csv
+
+# Folder Upload Sementara pada Web Application
+webapp/static/uploads/*
+!webapp/static/uploads/.gitkeep
+
+# IDE / Editor Settings
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

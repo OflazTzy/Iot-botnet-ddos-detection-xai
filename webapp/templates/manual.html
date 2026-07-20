@@ -1,0 +1,695 @@
+{% extends "base.html" %} {% block title %}Input Manual - DDoS Detection
+System{% endblock %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/manual.css') }}"
+/>
+<style>
+  .manual-model-pill {
+    border: 2px solid var(--border-color);
+    background: transparent;
+    border-radius: 10px;
+    padding: .75rem;
+    text-align: center;
+    transition: all .2s;
+  }
+  .manual-model-pill.active {
+    border-color: var(--primary-cyan);
+    background: rgba(0,217,255,0.08);
+  }
+  .model-badge-title {
+    font-weight: 700;
+    font-size: .95rem;
+  }
+  .color-rf { color: #2ecc71; }
+  .color-xgb { color: #e74c3c; }
+  .color-ensemble { color: #9b59b6; }
+  .shap-value.positive { color: #ff006e !important; font-weight: bold; }
+  .shap-value.negative { color: var(--neon-green) !important; font-weight: bold; }
+</style>
+{% endblock %} {% block content %}
+<div class="manual-section">
+  <div class="container">
+    <h1 class="page-title"><i class="fas fa-keyboard"></i> Input Manual</h1>
+    <p class="page-subtitle">
+      Masukkan nilai network flow untuk prediksi tunggal. Engineered features
+      akan dihitung otomatis.
+    </p>
+
+    <!-- Model Selector -->
+    <div style="
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+    ">
+        <h3 style="color: var(--primary-cyan); margin-bottom: 1rem; font-size: 1rem;">
+            <i class="fas fa-robot"></i> Pilih Model Prediksi
+        </h3>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            {% for key, info in model_info.items() %}
+            <label style="cursor:pointer; flex:1; min-width:160px;">
+                <input type="radio" name="model_choice_manual" value="{{ key }}"
+                    {{ 'checked' if loop.first }}
+                    style="display:none;"
+                    onchange="highlightManualPill('{{ key }}', '{{ info.color }}')"
+                >
+                <div id="mpill_{{ key }}" class="manual-model-pill{{ ' active' if loop.first }}">
+                    <div class="model-badge-title color-{{ key }}">{{ info.badge }}</div>
+                    <div style="color:var(--text-primary); font-size:.8rem;">{{ info.label }}</div>
+                    <div style="margin-top:.35rem; display:flex; justify-content:center; gap:.4rem;">
+                        <span style="background:rgba(0,255,159,.15);color:var(--neon-green);border-radius:5px;padding:1px 6px;font-size:.68rem;font-weight:600;">F1 {{ info.f1 }}</span>
+                        <span style="background:rgba(0,217,255,.15);color:var(--primary-cyan);border-radius:5px;padding:1px 6px;font-size:.68rem;font-weight:600;">AUC {{ info.auc }}</span>
+                    </div>
+                </div>
+            </label>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="manual-container">
+      <!-- Preset Buttons -->
+      <div class="preset-section">
+        <h3><i class="fas fa-magic"></i> Quick Presets</h3>
+        <div class="preset-buttons">
+          <button class="btn btn-secondary" onclick="loadPreset('normal')">
+            <i class="fas fa-check-circle"></i> Normal Traffic
+          </button>
+          <button class="btn btn-danger" onclick="loadPreset('ddos')">
+            <i class="fas fa-exclamation-triangle"></i> DDoS Attack
+          </button>
+          <button class="btn btn-secondary" onclick="resetForm()">
+            <i class="fas fa-redo"></i> Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Form Grid -->
+      <form id="manualForm" class="manual-form">
+        <div class="form-grid">
+          <!-- Duration -->
+          <div class="form-group">
+            <label for="duration">
+              <i class="fas fa-clock"></i> Duration (seconds)
+              <span class="tooltip-icon" title="Connection duration in seconds"
+                >ⓘ</span
+              >
+            </label>
+            <input
+              type="number"
+              id="duration"
+              name="duration"
+              step="any"
+              value="2.5"
+              min="0.001"
+              required
+            />
+          </div>
+
+          <!-- Original Packets -->
+          <div class="form-group">
+            <label for="orig_pkts">
+              <i class="fas fa-box"></i> Orig Packets
+              <span class="tooltip-icon" title="Packets sent from originator"
+                >ⓘ</span
+              >
+            </label>
+            <input
+              type="number"
+              id="orig_pkts"
+              name="orig_pkts"
+              step="1"
+              value="15"
+              min="1"
+              required
+            />
+          </div>
+
+          <!-- Response Packets -->
+          <div class="form-group">
+            <label for="resp_pkts">
+              <i class="fas fa-boxes"></i> Resp Packets
+              <span
+                class="tooltip-icon"
+                title="Packets sent from responder (used for calculation)"
+                >ⓘ</span
+              >
+            </label>
+            <input
+              type="number"
+              id="resp_pkts"
+              name="resp_pkts"
+              step="1"
+              value="12"
+              min="0"
+              required
+            />
+          </div>
+
+          <!-- Original Bytes -->
+          <div class="form-group">
+            <label for="orig_bytes">
+              <i class="fas fa-upload"></i> Orig Bytes
+              <span
+                class="tooltip-icon"
+                title="Application-layer bytes from originator"
+                >ⓘ</span
+              >
+            </label>
+            <input
+              type="number"
+              id="orig_bytes"
+              name="orig_bytes"
+              step="1"
+              value="1200"
+              min="0"
+              required
+            />
+          </div>
+
+          <!-- Original IP Bytes -->
+          <div class="form-group">
+            <label for="orig_ip_bytes">
+              <i class="fas fa-network-wired"></i> Orig IP Bytes
+              <span
+                class="tooltip-icon"
+                title="Total IP-layer bytes including headers"
+                >ⓘ</span
+              >
+            </label>
+            <input
+              type="number"
+              id="orig_ip_bytes"
+              name="orig_ip_bytes"
+              step="1"
+              value="1400"
+              min="0"
+              required
+            />
+          </div>
+
+          <!-- Original Payload -->
+          <div class="form-group">
+            <label for="orig_payload">
+              <i class="fas fa-database"></i> Orig Payload
+              <span
+                class="tooltip-icon"
+                title="Actual payload bytes (excluding headers)"
+                >ⓘ</span
+              >
+            </label>
+            <input
+              type="number"
+              id="orig_payload"
+              name="orig_payload"
+              step="1"
+              value="1020"
+              min="0"
+              required
+            />
+          </div>
+
+          <!-- Protocol -->
+          <div class="form-group">
+            <label for="proto">
+              <i class="fas fa-network-wired"></i> Protocol
+              <span class="tooltip-icon" title="Network protocol used">ⓘ</span>
+            </label>
+            <select id="proto" name="proto" required>
+              <option value="1" selected>TCP</option>
+              <option value="2">UDP</option>
+              <option value="0">ICMP</option>
+            </select>
+          </div>
+
+          <!-- Connection State -->
+          <div class="form-group">
+            <label for="conn_state">
+              <i class="fas fa-plug"></i> Connection State
+              <span class="tooltip-icon" title="Final state of the connection"
+                >ⓘ</span
+              >
+            </label>
+            <select id="conn_state" name="conn_state" required>
+              <option value="8" selected>SF (Normal Termination)</option>
+              <option value="5">S0 (Connection Attempt)</option>
+              <option value="1">REJ (Connection Rejected)</option>
+              <option value="2">RSTO (Connection Reset)</option>
+              <option value="0">OTH (Other / No Handshake)</option>
+              <option value="4">RSTR (Connection Reset by Responder)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Calculated Features Display -->
+        <div class="calculated-features">
+          <h3><i class="fas fa-calculator"></i> Auto-Calculated Features</h3>
+          <div class="calc-grid">
+            <div class="calc-item">
+              <span class="calc-label">Duration/Pkts Ratio:</span>
+              <span class="calc-value" id="calc_duration_pkts_ratio"
+                >0.0926</span
+              >
+            </div>
+            <div class="calc-item">
+              <span class="calc-label">Pkts per Second:</span>
+              <span class="calc-value" id="calc_orig_pkts_per_sec">6.00</span>
+            </div>
+            <div class="calc-item">
+              <span class="calc-label">Bytes per Packet:</span>
+              <span class="calc-value" id="calc_orig_bytes_per_pkt">80.00</span>
+            </div>
+            <div class="calc-item">
+              <span class="calc-label">Overhead Ratio:</span>
+              <span class="calc-value" id="calc_orig_overhead_ratio"
+                >0.2714</span
+              >
+            </div>
+            <div class="calc-item">
+              <span class="calc-label">Proto × State:</span>
+              <span class="calc-value" id="calc_proto_state_interaction"
+                >0</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-lg">
+            <i class="fas fa-brain"></i> Prediksi Sekarang
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-container" id="loadingContainer" style="display: none">
+      <div class="loading-spinner"></div>
+      <p class="loading-text">Memproses prediksi...</p>
+    </div>
+
+    <!-- Results -->
+    <div
+      class="single-result-container"
+      id="resultContainer"
+      style="display: none"
+    >
+      <div class="result-header">
+        <h2 class="section-title">Hasil Prediksi</h2>
+      </div>
+
+      <!-- Prediction Card -->
+      <div class="prediction-card" id="predictionCard">
+        <div class="prediction-icon" id="predictionIcon">
+          <i class="fas fa-question"></i>
+        </div>
+        <div class="prediction-content">
+          <h3 class="prediction-label">Prediksi:</h3>
+          <p class="prediction-value" id="predictionValue">-</p>
+          <div class="confidence-bar">
+            <div class="confidence-fill" id="confidenceFill"></div>
+          </div>
+          <p class="confidence-text">
+            Confidence: <span id="confidenceValue">0%</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Probability Cards -->
+      <div class="probability-grid">
+        <div class="prob-card benign">
+          <h4><i class="fas fa-check-circle"></i> Benign</h4>
+          <p class="prob-value" id="probBenign">0%</p>
+        </div>
+        <div class="prob-card ddos">
+          <h4><i class="fas fa-exclamation-triangle"></i> DDoS</h4>
+          <p class="prob-value" id="probDDoS">0%</p>
+        </div>
+      </div>
+
+      <!-- SHAP Explanation -->
+      <div class="shap-explanation">
+        <h3><i class="fas fa-lightbulb"></i> Mengapa Prediksi Ini?</h3>
+        <p class="shap-subtitle" style="margin-bottom: 1rem;">
+          Top 5 fitur yang paling mempengaruhi keputusan AI pada data ini:
+        </p>
+
+        <!-- SHAP Guide -->
+        <div style="margin-bottom: 1.5rem; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color); border-radius: 10px; padding: 1.25rem; font-size: 0.82rem; line-height: 1.6;">
+            <h4 style="color: var(--primary-cyan); margin-bottom: 0.5rem; font-size: 0.88rem;"><i class="fas fa-info-circle"></i> Panduan Membaca Nilai Kontribusi SHAP:</h4>
+            <ul style="padding-left: 1.2rem; display: grid; gap: 0.4rem; color: var(--text-secondary); list-style-type: square;">
+                <li><strong>Nilai SHAP Positif (<span style="color: #ff006e; font-weight: bold;">↑ Merah</span>):</strong> Parameter ini berkontribusi **menaikkan** keyakinan model terhadap potensi serangan **DDoS**.</li>
+                <li><strong>Nilai SHAP Negatif (<span style="color: var(--neon-green); font-weight: bold;">↓ Hijau</span>):</strong> Parameter ini berkontribusi **menurunkan** keyakinan model terhadap serangan (mendorong ke arah **Normal/Benign**).</li>
+                <li><strong>Skala Pengaruh:</strong> Semakin besar angka kontribusi (nilai absolut), semakin kuat pengaruh parameter tersebut dalam keputusan klasifikasi akhir model.</li>
+            </ul>
+        </div>
+
+        <div id="shapFeaturesList" class="shap-features-list"></div>
+      </div>
+      
+      <!-- Feature Descriptions -->
+      <div class="feature-descriptions-section" style="margin-top: 3rem;">
+        <h3><i class="fas fa-book-open"></i> Penjelasan Features yang Digunakan</h3>
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem; text-align: center;">
+          Model menggunakan 10 features network flow untuk mendeteksi DDoS:
+        </p>
+        
+        <div style="display: grid; gap: 1rem;">
+          <!-- Feature 1 -->
+          <div class="feature-desc-card">
+            <h4><i class="fas fa-network-wired"></i> 1. conn_state</h4>
+            <p><strong>Deskripsi:</strong> Status koneksi TCP (encoded: 0-4)</p>
+            <p><strong>Contoh:</strong> SF (Success), REJ (Rejected), S0 (Connection attempt)</p>
+            <p><strong>Relevansi DDoS:</strong> Serangan DDoS sering menghasilkan abnormal connection states (banyak S0/REJ)</p>
+          </div>
+          
+          <!-- Feature 2 -->
+          <div class="feature-desc-card">
+            <h4><i class="fas fa-database"></i> 2. orig_ip_bytes</h4>
+            <p><strong>Deskripsi:</strong> Total bytes di IP layer yang dikirim dari source</p>
+            <p><strong>Satuan:</strong> Bytes (termasuk IP header + payload)</p>
+            <p><strong>Relevansi DDoS:</strong> DDoS bisa punya pola bytes yang konsisten (flooding) atau sangat kecil (SYN flood)</p>
+          </div>
+          
+          <!-- Feature 3 -->
+          <div class="feature-desc-card">
+            <h4><i class="fas fa-chart-line"></i> 3. duration_pkts_ratio</h4>
+            <p><strong>Deskripsi:</strong> Rasio durasi koneksi terhadap jumlah packets (duration ÷ packets)</p>
+            <p><strong>Formula:</strong> duration_pkts_ratio = duration / orig_pkts</p>
+            <p><strong>Relevansi DDoS:</strong> Flooding attacks punya rasio sangat rendah (banyak packets dalam waktu singkat)</p>
+          </div>
+          
+          <!-- Feature 4 -->
+          <div class="feature-desc-card">
+            <h4><i class="fas fa-tachometer-alt"></i> 4. orig_pkts_per_sec</h4>
+            <p><strong>Deskripsi:</strong> Rate packets per detik dari source</p>
+            <p><strong>Formula:</strong> orig_pkts / duration</p>
+            <p><strong>Relevansi DDoS:</strong> DDoS attacks punya packet rate sangat tinggi (>1000 pkt/s)</p>
+          </div>
+          
+          <!-- Feature 5 -->
+          <div class="feature-desc-card">
+            <h4><i class="fas fa-box"></i> 5. orig_bytes_per_pkt</h4>
+            <p><strong>Deskripsi:</strong> Average bytes per packet dari source</p>
+            <p><strong>Formula:</strong> orig_ip_bytes / orig_pkts</p>
+            <p><strong>Relevansi DDoS:</strong> Botnet sering kirim packets dengan size konsisten dan kecil</p>
+          </div>
+          
+          <!-- Feature 6 -->
+          <div class="feature-desc-card">
+            <h4><i class="fas fa-percentage"></i> 6. orig_overhead_ratio</h4>
+            <p><strong>Deskripsi:</strong> Rasio overhead (header) terhadap total bytes</p>
+            <p><strong>Formula:</strong> (orig_ip_bytes - orig_payload) / orig_ip_bytes</p>
+            <p><strong>Relevansi DDoS:</strong> SYN flood punya overhead ratio tinggi (hampir semua header, minim payload)</p>
+          </div>
+          
+          <!-- Feature 7 -->
+          <div class="feature-desc-card">
+            <h4><i class="fas fa-clock"></i> 7. duration</h4>
+            <p><strong>Deskripsi:</strong> Durasi koneksi dalam detik</p>
+            <p><strong>Satuan:</strong> Seconds (float)</p>
+            <p><strong>Relevansi DDoS:</strong> Botnet connections biasanya sangat pendek (<0.1s untuk flooding)</p>
+          </div>
+          
+          <!-- Feature 8 -->
+          <div class="feature-desc-card">
+            <h4><i class="fas fa-boxes"></i> 8. orig_pkts</h4>
+            <p><strong>Deskripsi:</strong> Jumlah total packets yang dikirim dari source</p>
+            <p><strong>Satuan:</strong> Count (integer)</p>
+            <p><strong>Relevansi DDoS:</strong> DDoS floods punya orig_pkts tinggi dalam waktu singkat</p>
+          </div>
+          
+          <!-- Feature 9 -->
+          <div class="feature-desc-card">
+            <h4><i class="fas fa-random"></i> 9. proto_state_interaction</h4>
+            <p><strong>Deskripsi:</strong> Interaksi antara protocol dan connection state (engineered feature)</p>
+            <p><strong>Formula:</strong> protocol × conn_state (multiplication)</p>
+            <p><strong>Relevansi DDoS:</strong> Kombinasi tertentu (e.g., TCP + REJ) indikasi scanning/flooding</p>
+          </div>
+          
+          <!-- Feature 10 -->
+          <div class="feature-desc-card">
+            <h4><i class="fas fa-file-alt"></i> 10. orig_payload</h4>
+            <p><strong>Deskripsi:</strong> Payload bytes (tanpa header) dari source</p>
+            <p><strong>Formula:</strong> orig_ip_bytes - IP_header_size</p>
+            <p><strong>Relevansi DDoS:</strong> Attack traffic sering punya payload sangat kecil atau kosong (header-only)</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div class="error-container" id="errorContainer" style="display: none">
+      <i class="fas fa-exclamation-circle"></i>
+      <h3>Error</h3>
+      <p id="errorMessage"></p>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
+<script>
+  // Preset configurations - using REAL values from dataset
+  const presets = {
+    normal: {
+      duration: 2.5,
+      orig_pkts: 15,
+      resp_pkts: 12,
+      orig_bytes: 1200,
+      orig_ip_bytes: 1400,
+      orig_payload: 1020,
+      proto: 1, // TCP (1)
+      conn_state: 8, // SF (8)
+    },
+    ddos: {
+      duration: 0.001,
+      orig_pkts: 2,
+      resp_pkts: 0,
+      orig_bytes: 0,
+      orig_ip_bytes: 80,
+      orig_payload: 0,
+      proto: 1, // TCP (1)
+      conn_state: 5, // S0 (5)
+    },
+  };
+
+  function highlightManualPill(key, color) {
+    document.querySelectorAll('[id^="mpill_"]').forEach(el => {
+      el.style.borderColor = 'var(--border-color)';
+      el.style.background  = 'transparent';
+    });
+    const pill = document.getElementById('mpill_' + key);
+    if (pill) {
+      pill.style.borderColor = color;
+      pill.style.background  = 'rgba(0,217,255,0.08)';
+    }
+  }
+
+  function calculateEngineeredFeatures() {
+    const duration =
+      parseFloat(document.getElementById("duration").value) || 0.001;
+    const orig_pkts =
+      parseFloat(document.getElementById("orig_pkts").value) || 1;
+    const resp_pkts =
+      parseFloat(document.getElementById("resp_pkts").value) || 0;
+    const orig_bytes =
+      parseFloat(document.getElementById("orig_bytes").value) || 0;
+    const orig_ip_bytes =
+      parseFloat(document.getElementById("orig_ip_bytes").value) || 0;
+    const orig_payload =
+      parseFloat(document.getElementById("orig_payload").value) || 0;
+    const proto = parseInt(document.getElementById("proto").value) || 0;
+    const conn_state =
+      parseInt(document.getElementById("conn_state").value) || 0;
+
+    // Calculate engineered features
+    const total_pkts = orig_pkts + resp_pkts;
+    const duration_pkts_ratio = total_pkts > 0 ? duration / total_pkts : 0;
+    const orig_pkts_per_sec = duration > 0 ? orig_pkts / duration : 0;
+    const orig_bytes_per_pkt = orig_pkts > 0 ? orig_bytes / orig_pkts : 0;
+    const orig_overhead_ratio =
+      orig_ip_bytes > 0 ? (orig_ip_bytes - orig_payload) / orig_ip_bytes : 0;
+    const proto_state_interaction = proto * conn_state;
+
+    // Update display
+    document.getElementById("calc_duration_pkts_ratio").textContent =
+      duration_pkts_ratio.toFixed(6);
+    document.getElementById("calc_orig_pkts_per_sec").textContent =
+      orig_pkts_per_sec.toFixed(2);
+    document.getElementById("calc_orig_bytes_per_pkt").textContent =
+      orig_bytes_per_pkt.toFixed(2);
+    document.getElementById("calc_orig_overhead_ratio").textContent =
+      orig_overhead_ratio.toFixed(4);
+    document.getElementById("calc_proto_state_interaction").textContent =
+      proto_state_interaction;
+
+    return {
+      conn_state: conn_state,
+      orig_ip_bytes: orig_ip_bytes,
+      duration_pkts_ratio: duration_pkts_ratio,
+      orig_pkts_per_sec: orig_pkts_per_sec,
+      orig_bytes_per_pkt: orig_bytes_per_pkt,
+      orig_overhead_ratio: orig_overhead_ratio,
+      duration: duration,
+      orig_pkts: orig_pkts,
+      proto_state_interaction: proto_state_interaction,
+      orig_payload: orig_payload,
+    };
+  }
+
+  // Update calculations on input change
+  document.querySelectorAll("input, select").forEach((input) => {
+    input.addEventListener("input", calculateEngineeredFeatures);
+    input.addEventListener("change", calculateEngineeredFeatures);
+  });
+
+  function loadPreset(type) {
+    const preset = presets[type];
+    if (!preset) return;
+
+    // Set values
+    document.getElementById("duration").value = preset.duration;
+    document.getElementById("orig_pkts").value = preset.orig_pkts;
+    document.getElementById("resp_pkts").value = preset.resp_pkts;
+    document.getElementById("orig_bytes").value = preset.orig_bytes;
+    document.getElementById("orig_ip_bytes").value = preset.orig_ip_bytes;
+    document.getElementById("orig_payload").value = preset.orig_payload;
+    document.getElementById("proto").value = preset.proto;
+    document.getElementById("conn_state").value = preset.conn_state;
+
+    // Recalculate
+    calculateEngineeredFeatures();
+
+    // Visual feedback
+    const btn = event.target.closest("button");
+    btn.style.transform = "scale(0.95)";
+    setTimeout(() => (btn.style.transform = "scale(1)"), 200);
+  }
+
+  function resetForm() {
+    document.getElementById("manualForm").reset();
+    calculateEngineeredFeatures();
+    document.getElementById("resultContainer").style.display = "none";
+    document.getElementById("errorContainer").style.display = "none";
+  }
+
+  // Form submission
+  document
+    .getElementById("manualForm")
+    .addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      // Hide previous results
+      document.getElementById("resultContainer").style.display = "none";
+      document.getElementById("errorContainer").style.display = "none";
+      document.getElementById("loadingContainer").style.display = "block";
+
+      // Get engineered features
+      const features = calculateEngineeredFeatures();
+
+      try {
+      // Get selected model
+      const modelChoice = document.querySelector('input[name="model_choice_manual"]:checked')?.value || 'rf';
+        const response = await fetch("/predict_single", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ ...features, model_choice: modelChoice }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Prediction failed");
+        }
+
+        // Hide loading
+        document.getElementById("loadingContainer").style.display = "none";
+
+        // Display results
+        displayResult(data);
+      } catch (error) {
+        document.getElementById("loadingContainer").style.display = "none";
+        showError(error.message);
+      }
+    });
+
+  function displayResult(data) {
+    // Show result container
+    document.getElementById("resultContainer").style.display = "block";
+
+    // Update prediction card
+    const predCard = document.getElementById("predictionCard");
+    const predIcon = document.getElementById("predictionIcon");
+    const predValue = document.getElementById("predictionValue");
+    const confidenceFill = document.getElementById("confidenceFill");
+    const confidenceValue = document.getElementById("confidenceValue");
+
+    if (data.prediction === "DDoS") {
+      predCard.classList.add("ddos-prediction");
+      predCard.classList.remove("benign-prediction");
+      predIcon.innerHTML = '<i class="fas fa-exclamation-triangle"></i>';
+      predValue.textContent = "DDoS Attack";
+      predValue.style.color = "#ff006e";
+    } else {
+      predCard.classList.add("benign-prediction");
+      predCard.classList.remove("ddos-prediction");
+      predIcon.innerHTML = '<i class="fas fa-check-circle"></i>';
+      predValue.textContent = "Benign Traffic";
+      predValue.style.color = "#00ff9f";
+    }
+
+    // Update confidence
+    const confidence = (data.confidence * 100).toFixed(1);
+    confidenceValue.textContent = confidence + "%";
+    confidenceFill.style.width = confidence + "%";
+    confidenceFill.style.backgroundColor =
+      data.prediction === "DDoS" ? "#ff006e" : "#00ff9f";
+
+    // Update probabilities
+    document.getElementById("probBenign").textContent =
+      (data.probability_benign * 100).toFixed(1) + "%";
+    document.getElementById("probDDoS").textContent =
+      (data.probability_ddos * 100).toFixed(1) + "%";
+
+    // Update SHAP explanations
+    const shapList = document.getElementById("shapFeaturesList");
+    shapList.innerHTML = "";
+
+    data.shap_contributions.forEach((feat, idx) => {
+      const featDiv = document.createElement("div");
+      featDiv.className = "shap-feature-item";
+
+      const impact = feat.shap_value > 0 ? "positive" : "negative";
+      const icon = feat.shap_value > 0 ? "↑" : "↓";
+
+      featDiv.innerHTML = `
+            <div class="shap-feat-name">
+                <strong>${idx + 1}. ${feat.feature}</strong>
+                <span class="shap-value ${impact}">${icon} ${Math.abs(feat.shap_value).toFixed(4)}</span>
+            </div>
+            <div class="shap-feat-desc">
+                Value: ${feat.value} → ${feat.contribution} probability of DDoS
+            </div>
+        `;
+
+      shapList.appendChild(featDiv);
+    });
+
+    // Scroll to results
+    document
+      .getElementById("resultContainer")
+      .scrollIntoView({ behavior: "smooth" });
+  }
+
+  function showError(message) {
+    document.getElementById("errorMessage").textContent = message;
+    document.getElementById("errorContainer").style.display = "block";
+  }
+
+  // Initialize calculations on load
+  calculateEngineeredFeatures();
+</script>
+{% endblock %}

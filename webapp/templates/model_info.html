@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+
+{% block title %}Informasi Sistem - DDoS Detection System{% endblock %}
+
+{% block extra_css %}
+<style>
+.model-info-section {
+    padding: 2rem 0;
+}
+
+.info-card {
+    background: var(--card-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 20px;
+    padding: 2.5rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+}
+
+.info-card:hover {
+    border-color: var(--primary-cyan);
+    transform: translateY(-5px);
+}
+
+.info-card h3 {
+    color: var(--primary-cyan);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.75rem;
+}
+
+.info-card h3 i {
+    background: var(--gradient-1);
+    padding: 1rem;
+    border-radius: 12px;
+    font-size: 1.5rem;
+}
+
+.metrics-display {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+}
+
+.metric-box {
+    background: var(--secondary-bg);
+    padding: 1.5rem;
+    border-radius: 12px;
+    text-align: center;
+    border: 1px solid var(--border-color);
+}
+
+.metric-box h4 {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+}
+
+.metric-box .value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    background: var(--gradient-2);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-family: var(--font-mono);
+}
+
+.features-table {
+    width: 100%;
+    margin-top: 1rem;
+    border-collapse: collapse;
+}
+
+.features-table th,
+.features-table td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.features-table th {
+    background: var(--secondary-bg);
+    color: var(--primary-cyan);
+    font-weight: 600;
+}
+
+.features-table tr:hover {
+    background: var(--hover-bg);
+}
+
+.highlight-value {
+    color: var(--neon-green);
+    font-weight: 600;
+    font-family: var(--font-mono);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="model-info-section">
+    <div class="container">
+        <h1 class="page-title">
+            <span class="gradient-text">Informasi Sistem &amp; Model</span>
+        </h1>
+        <p class="page-subtitle">
+            Rincian teknis mengenai arsitektur, hyperparameter terbaik, dan perbandingan performa model deteksi DDoS.
+        </p>
+
+        <!-- Model Architecture & Hyperparameters -->
+        <div class="info-card">
+            <h3><i class="fas fa-brain"></i> Arsitektur & Hyperparameter Terbaik</h3>
+            <p class="text-secondary" style="margin-bottom: 1.5rem;">
+                Model utama sistem ini dikonfigurasikan dengan parameter optimal hasil *hyperparameter tuning* (RandomizedSearchCV) pada data latih:
+            </p>
+            
+            <table class="features-table" style="margin-bottom: 1.5rem;">
+                <thead>
+                    <tr>
+                        <th>Model</th>
+                        <th>Dataset Asli (Imbalanced)</th>
+                        <th>Dataset Balanced (Undersampling)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="highlight-value">Random Forest (RF)</td>
+                        <td><code>n_estimators: 100, max_depth: 12, max_features: 'sqrt', min_samples_leaf: 1</code></td>
+                        <td><code>n_estimators: 150, max_depth: 10, max_features: 'log2', min_samples_leaf: 1</code></td>
+                    </tr>
+                    <tr>
+                        <td class="highlight-value">XGBoost (XGB)</td>
+                        <td><code>n_estimators: 150, max_depth: 6, learning_rate: 0.1, subsample: 0.7, colsample_bytree: 0.7</code></td>
+                        <td><code>n_estimators: 200, max_depth: 12, learning_rate: 0.05, subsample: 0.8, colsample_bytree: 0.7</code></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Performance Metrics Comparison -->
+        <div class="info-card">
+            <h3><i class="fas fa-chart-bar"></i> Perbandingan Kinerja Model</h3>
+            <p class="text-secondary" style="margin-bottom: 1.5rem;">
+                Berikut adalah hasil evaluasi perbandingan model pada *test dataset* (Data Balanced):
+            </p>
+            
+            <table class="features-table" style="margin-bottom: 1.5rem;">
+                <thead>
+                    <tr>
+                        <th>Algoritma</th>
+                        <th>Accuracy</th>
+                        <th>Precision</th>
+                        <th>Recall</th>
+                        <th>F1-Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: rgba(0,255,159,0.05); border-left: 3px solid var(--neon-green);">
+                        <td class="highlight-value">Random Forest (RF) *Utama</td>
+                        <td class="highlight-value">0.9752 (97.52%)</td>
+                        <td class="highlight-value">0.9976 (99.76%)</td>
+                        <td class="highlight-value">0.9527 (95.27%)</td>
+                        <td class="highlight-value">0.9746 (97.46%)</td>
+                    </tr>
+                    <tr>
+                        <td>Ensemble (RF+XGB)</td>
+                        <td>0.9751 (97.51%)</td>
+                        <td>0.9973 (99.73%)</td>
+                        <td>0.9527 (95.27%)</td>
+                        <td>0.9745 (97.45%)</td>
+                    </tr>
+                    <tr>
+                        <td>XGBoost (XGB)</td>
+                        <td>0.9749 (97.49%)</td>
+                        <td>0.9969 (99.69%)</td>
+                        <td>0.9527 (95.27%)</td>
+                        <td>0.9743 (97.43%)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Training Dataset -->
+        <div class="info-card">
+            <h3><i class="fas fa-database"></i> Dataset & Distribusi Latih</h3>
+            <p class="text-secondary">
+                Model dilatih menggunakan sub-dataset dari <span class="highlight-value">IoT-23 Dataset</span> (CTU-13) yang merepresentasikan traffic jaringan perangkat botnet IoT riil.
+            </p>
+            <br>
+            <table class="features-table">
+                <tr>
+                    <th>Parameter Dataset</th>
+                    <th>Nilai Distribusi</th>
+                </tr>
+                <tr>
+                    <td>Total Samples (Total Data Latih)</td>
+                    <td class="highlight-value">50.000 sampel</td>
+                </tr>
+                <tr>
+                    <td>Benign Samples (Data Lalu Lintas Normal)</td>
+                    <td class="highlight-value">23.461 sampel</td>
+                </tr>
+                <tr>
+                    <td>DDoS Samples (Data Lalu Lintas Serangan)</td>
+                    <td class="highlight-value">26.539 sampel</td>
+                </tr>
+                <tr>
+                    <td>Malware Source (Dataset CTU)</td>
+                    <td class="highlight-value">CTU-7 (Linux.Mirai), CTU-17 (Kenjiro), CTU-34 (Mirai), CTU-35 (Mirai)</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Features -->
+       <div class="info-card">
+            <h3><i class="fas fa-cogs"></i> Features yang Digunakan</h3>
+            <p class="text-secondary" style="margin-bottom: 1.5rem;">
+                Model menggunakan 10 features yang terdiri dari raw network statistics dan engineered features.
+            </p>
+            
+            <table class="features-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Feature Name</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1</td>
+                        <td class="highlight-value">conn_state</td>
+                        <td>Categorical</td>
+                        <td>Connection state (SF, S0, REJ, dll)</td>
+                    </tr>
+                    <tr>
+                        <td>2</td>
+                        <td class="highlight-value">orig_ip_bytes</td>
+                        <td>Numeric</td>
+                        <td>Total IP-layer bytes from originator</td>
+                    </tr>
+                    <tr>
+                        <td>3</td>
+                        <td class="highlight-value">duration_pkts_ratio</td>
+                        <td>Engineered</td>
+                        <td>Duration divided by total packets</td>
+                    </tr>
+                    <tr>
+                        <td>4</td>
+                        <td class="highlight-value">orig_pkts_per_sec</td>
+                        <td>Engineered</td>
+                        <td>Packets per second rate</td>
+                    </tr>
+                    <tr>
+                        <td>5</td>
+                        <td class="highlight-value">orig_bytes_per_pkt</td>
+                        <td>Engineered</td>
+                        <td>Average bytes per packet</td>
+                    </tr>
+                    <tr>
+                        <td>6</td>
+                        <td class="highlight-value">orig_overhead_ratio</td>
+                        <td>Engineered</td>
+                        <td>Ratio of overhead to total bytes</td>
+                    </tr>
+                    <tr>
+                        <td>7</td>
+                        <td class="highlight-value">duration</td>
+                        <td>Numeric</td>
+                        <td>Connection duration in seconds</td>
+                    </tr>
+                    <tr>
+                        <td>8</td>
+                        <td class="highlight-value">orig_pkts</td>
+                        <td>Numeric</td>
+                        <td>Number of packets from originator</td>
+                    </tr>
+                    <tr>
+                        <td>9</td>
+                        <td class="highlight-value">proto_state_interaction</td>
+                        <td>Engineered</td>
+                        <td>Protocol × Connection State interaction</td>
+                    </tr>
+                    <tr>
+                        <td>10</td>
+                        <td class="highlight-value">orig_payload</td>
+                        <td>Numeric</td>
+                        <td>Payload bytes (excluding headers)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

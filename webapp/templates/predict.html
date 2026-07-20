@@ -1,0 +1,1339 @@
+{% extends "base.html" %}
+
+{% block title %}Deteksi DDoS - Upload & Analisis{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ========== LAYOUT ========== */
+    .predict-section {
+        padding: 3rem 0 5rem;
+    }
+
+    .page-header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+    }
+
+    .page-header h1 {
+        font-size: 2rem;
+        font-weight: 800;
+    }
+
+    .page-header p {
+        color: var(--text-secondary);
+        font-size: 1rem;
+        max-width: 600px;
+        margin: 0.5rem auto 0;
+    }
+
+    /* ========== STEP INDICATOR ========== */
+    .step-indicator {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0;
+        margin-bottom: 2.5rem;
+    }
+
+    .step-dot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+    }
+
+    .step-dot-circle {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 2px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.85rem;
+        background: var(--secondary-bg);
+        color: var(--text-secondary);
+        transition: all 0.3s;
+        z-index: 1;
+    }
+
+    .step-dot.active .step-dot-circle {
+        border-color: var(--primary-cyan);
+        background: var(--primary-cyan);
+        color: #0a192f;
+    }
+
+    .step-dot.done .step-dot-circle {
+        border-color: var(--neon-green);
+        background: var(--neon-green);
+        color: #0a192f;
+    }
+
+    .step-dot-label {
+        font-size: 0.72rem;
+        color: var(--text-secondary);
+        margin-top: 0.4rem;
+        white-space: nowrap;
+    }
+
+    .step-dot.active .step-dot-label {
+        color: var(--primary-cyan);
+    }
+
+    .step-dot.done .step-dot-label {
+        color: var(--neon-green);
+    }
+
+    .step-line {
+        height: 2px;
+        width: 60px;
+        background: var(--border-color);
+        margin-bottom: 20px;
+        transition: background 0.3s;
+    }
+
+    .step-line.done {
+        background: var(--neon-green);
+    }
+
+    /* ========== CARDS ========== */
+    .card {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .card-header-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .card-header-row h3 {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .card-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.95rem;
+    }
+
+    .icon-cyan {
+        background: rgba(0, 217, 255, 0.15);
+        color: var(--primary-cyan);
+    }
+
+    .icon-green {
+        background: rgba(0, 255, 159, 0.15);
+        color: var(--neon-green);
+    }
+
+    .icon-purple {
+        background: rgba(155, 89, 182, 0.15);
+        color: #9b59b6;
+    }
+
+    /* ========== MODEL PILLS ========== */
+    .model-pills {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .model-pill-label {
+        flex: 1;
+        min-width: 160px;
+        cursor: pointer;
+    }
+
+    .model-pill-inner {
+        border: 2px solid var(--border-color);
+        border-radius: 12px;
+        padding: 1rem 1.25rem;
+        text-align: center;
+        transition: all 0.2s;
+    }
+
+    .model-pill-label input[type=radio]:checked~.model-pill-inner {
+        border-color: var(--primary-cyan);
+        background: rgba(0, 217, 255, 0.08);
+    }
+
+    .model-badge {
+        font-size: 1.1rem;
+        font-weight: 800;
+        margin-bottom: 0.25rem;
+    }
+
+    .color-rf {
+        color: #2ecc71;
+    }
+
+    .color-xgb {
+        color: #e74c3c;
+    }
+
+    .color-ensemble {
+        color: #9b59b6;
+    }
+
+    .model-name {
+        font-size: 0.85rem;
+        color: var(--text-primary);
+        margin-bottom: 0.4rem;
+    }
+
+    .model-scores {
+        display: flex;
+        gap: 0.4rem;
+        justify-content: center;
+    }
+
+    .score-pill {
+        font-size: 0.7rem;
+        padding: 2px 8px;
+        border-radius: 20px;
+        font-weight: 600;
+    }
+
+    .score-f1 {
+        background: rgba(0, 255, 159, 0.15);
+        color: var(--neon-green);
+    }
+
+    .score-auc {
+        background: rgba(0, 217, 255, 0.15);
+        color: var(--primary-cyan);
+    }
+
+    /* ========== UPLOAD ZONE ========== */
+    .upload-zone {
+        border: 2px dashed var(--border-color);
+        border-radius: 16px;
+        padding: 3rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.dragover {
+        border-color: var(--primary-cyan);
+        background: rgba(0, 217, 255, 0.05);
+    }
+
+    .upload-zone i {
+        font-size: 3rem;
+        color: var(--primary-cyan);
+        margin-bottom: 1rem;
+        display: block;
+    }
+
+    .upload-zone h3 {
+        margin-bottom: 0.5rem;
+        font-size: 1.1rem;
+    }
+
+    .upload-zone p {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+    }
+
+    .file-info-bar {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem 1.5rem;
+        background: rgba(0, 255, 159, 0.08);
+        border: 1px solid var(--neon-green);
+        border-radius: 12px;
+    }
+
+    .file-info-bar i {
+        color: var(--neon-green);
+        font-size: 1.5rem;
+    }
+
+    .file-info-bar .name {
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .file-info-bar .size {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+    }
+
+    /* ========== HASIL ========== */
+    .result-banner {
+        border-radius: 16px;
+        padding: 1.5rem 2rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+    }
+
+    .result-banner.danger {
+        background: rgba(255, 0, 110, 0.1);
+        border: 1px solid #ff006e;
+    }
+
+    .result-banner.safe {
+        background: rgba(0, 255, 159, 0.1);
+        border: 1px solid var(--neon-green);
+    }
+
+    .result-banner.warning {
+        background: rgba(243, 156, 18, 0.1);
+        border: 1px solid #f39c12;
+    }
+
+    .banner-icon {
+        font-size: 3rem;
+    }
+
+    .banner-title {
+        font-size: 1.5rem;
+        font-weight: 800;
+        margin-bottom: 0.25rem;
+    }
+
+    .banner-desc {
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+        line-height: 1.5;
+    }
+
+    .summary-boxes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .summary-box {
+        text-align: center;
+        padding: 1.5rem 1rem;
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid var(--border-color);
+    }
+
+    .summary-box .big-number {
+        font-size: 2rem;
+        font-weight: 800;
+        display: block;
+    }
+
+    .summary-box .label {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        margin-top: 0.25rem;
+    }
+
+    .summary-box.blue .big-number {
+        color: var(--primary-cyan);
+    }
+
+    .summary-box.green .big-number {
+        color: var(--neon-green);
+    }
+
+    .summary-box.red .big-number {
+        color: #ff006e;
+    }
+
+    .summary-box.purple .big-number {
+        color: #f093fb;
+    }
+
+    /* ========== METRIK ========== */
+    .metric-boxes {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+
+    @media (min-width: 600px) {
+        .metric-boxes {
+            grid-template-columns: repeat(4, 1fr);
+        }
+    }
+
+    .metric-box {
+        text-align: center;
+        padding: 1.5rem 0.75rem;
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid var(--border-color);
+    }
+
+    .metric-box .value {
+        font-size: 1.6rem;
+        font-weight: 800;
+        color: var(--primary-cyan);
+        display: block;
+    }
+
+    .metric-box .metric-name {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0.25rem 0 0.1rem;
+    }
+
+    .metric-box .metric-desc {
+        font-size: 0.72rem;
+        color: var(--text-secondary);
+    }
+
+    /* ========== EXPLANATION BOX ========== */
+    .explain-box {
+        padding: 1.25rem 1.5rem;
+        border-radius: 12px;
+        background: rgba(0, 217, 255, 0.05);
+        border-left: 4px solid var(--primary-cyan);
+        margin-bottom: 1rem;
+    }
+
+    .explain-box h4 {
+        color: var(--primary-cyan);
+        font-size: 0.95rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .explain-box p {
+        color: var(--text-secondary);
+        font-size: 0.88rem;
+        line-height: 1.6;
+        margin: 0;
+    }
+
+    .insight-good {
+        border-color: var(--neon-green);
+        background: rgba(0, 255, 159, 0.05);
+    }
+
+    .insight-good h4 {
+        color: var(--neon-green);
+    }
+
+    .insight-bad {
+        border-color: #ff006e;
+        background: rgba(255, 0, 110, 0.05);
+    }
+
+    .insight-bad h4 {
+        color: #ff006e;
+    }
+
+    /* ========== CONFUSION MATRIX READABLE ========== */
+    .cm-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin-top: 1rem;
+    }
+
+    .cm-cell {
+        padding: 1.25rem;
+        border-radius: 12px;
+        text-align: center;
+    }
+
+    .cm-tp {
+        background: rgba(0, 255, 159, 0.15);
+        border: 1px solid var(--neon-green);
+    }
+
+    .cm-tn {
+        background: rgba(0, 217, 255, 0.15);
+        border: 1px solid var(--primary-cyan);
+    }
+
+    .cm-fp {
+        background: rgba(243, 156, 18, 0.15);
+        border: 1px solid #f39c12;
+    }
+
+    .cm-fn {
+        background: rgba(255, 0, 110, 0.15);
+        border: 1px solid #ff006e;
+    }
+
+    .cm-cell .cm-count {
+        font-size: 2rem;
+        font-weight: 800;
+        display: block;
+    }
+
+    .cm-cell .cm-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        display: block;
+        margin-top: 0.25rem;
+    }
+
+    .cm-cell .cm-what {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        margin-top: 0.25rem;
+    }
+
+    .cm-tp .cm-count {
+        color: var(--neon-green);
+    }
+
+    .cm-tn .cm-count {
+        color: var(--primary-cyan);
+    }
+
+    .cm-fp .cm-count {
+        color: #f39c12;
+    }
+
+    .cm-fn .cm-count {
+        color: #ff006e;
+    }
+
+    /* ========== SHAP ========== */
+    .shap-bar-item {
+        margin-bottom: 0.75rem;
+    }
+
+    .shap-bar-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.85rem;
+        margin-bottom: 0.3rem;
+    }
+
+    .shap-bar-name {
+        color: var(--text-primary);
+        font-weight: 500;
+    }
+
+    .shap-bar-score {
+        color: var(--primary-cyan);
+        font-weight: 700;
+    }
+
+    .shap-bar-track {
+        height: 8px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 4px;
+    }
+
+    .shap-bar-fill {
+        height: 8px;
+        background: linear-gradient(90deg, var(--primary-cyan), var(--neon-green));
+        border-radius: 4px;
+        transition: width 0.8s ease;
+    }
+
+    .feature-friendly-name {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+    }
+
+    /* ========== PREDIKSI TABLE ========== */
+    .pred-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+    }
+
+    .pred-table th {
+        padding: 0.75rem 1rem;
+        background: var(--secondary-bg);
+        color: var(--text-secondary);
+        font-weight: 600;
+        text-align: left;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        position: sticky;
+        top: 0;
+    }
+
+    .pred-table td {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .pred-table tr:hover td {
+        background: rgba(0, 217, 255, 0.03);
+    }
+
+    .badge-ddos {
+        background: rgba(255, 0, 110, 0.15);
+        color: #ff006e;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .badge-benign {
+        background: rgba(0, 255, 159, 0.15);
+        color: var(--neon-green);
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .badge-correct {
+        background: rgba(0, 255, 159, 0.1);
+        color: var(--neon-green);
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+    }
+
+    .badge-wrong {
+        background: rgba(255, 0, 110, 0.1);
+        color: #ff006e;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+    }
+
+    .prob-bar-mini {
+        height: 4px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 2px;
+        margin-top: 3px;
+    }
+
+    .prob-fill-mini {
+        height: 4px;
+        border-radius: 2px;
+    }
+
+    /* ========== LOADING ========== */
+    .loading-card {
+        text-align: center;
+        padding: 4rem 2rem;
+    }
+
+    .spinner-big {
+        width: 60px;
+        height: 60px;
+        border: 4px solid rgba(0, 217, 255, 0.2);
+        border-top-color: var(--primary-cyan);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 1.5rem;
+    }
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @keyframes spin-slow {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @keyframes pulse {
+
+        0%,
+        100% {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        50% {
+            transform: scale(1.05);
+            opacity: 0.8;
+        }
+    }
+
+    /* ========== TOOLTIP ========== */
+    .info-tip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: rgba(0, 217, 255, 0.15);
+        color: var(--primary-cyan);
+        font-size: 0.65rem;
+        cursor: help;
+        margin-left: 0.4rem;
+        vertical-align: middle;
+    }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="predict-section">
+    <div class="container" style="max-width: 900px;">
+
+        <!-- HEADER -->
+        <div class="page-header">
+            <h1><i class="fas fa-search-plus" style="color: var(--primary-cyan);"></i> Deteksi Serangan DDoS</h1>
+            <p>Upload file data jaringan IoT kamu, dan sistem akan menganalisis apakah ada serangan DDoS secara
+                otomatis.</p>
+        </div>
+
+        <!-- STEP INDICATOR -->
+        <div class="step-indicator">
+            <div class="step-dot active" id="step1">
+                <div class="step-dot-circle">1</div>
+                <div class="step-dot-label">Pilih Model</div>
+            </div>
+            <div class="step-line" id="line1"></div>
+            <div class="step-dot" id="step2">
+                <div class="step-dot-circle">2</div>
+                <div class="step-dot-label">Upload File</div>
+            </div>
+            <div class="step-line" id="line2"></div>
+            <div class="step-dot" id="step3">
+                <div class="step-dot-circle">3</div>
+                <div class="step-dot-label">Hasil Analisis</div>
+            </div>
+        </div>
+
+        <!-- STEP 1: PILIH MODEL -->
+        <div class="card" id="cardModel">
+            <div class="card-header-row">
+                <div class="card-icon icon-cyan"><i class="fas fa-robot"></i></div>
+                <h3>Langkah 1: Pilih Model Kecerdasan Buatan</h3>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem;">
+                Semua model punya akurasi sangat tinggi. Pilih salah satu sesuai kebutuhan — jika ragu, gunakan
+                <strong>Random Forest</strong>.
+            </p>
+            <div class="model-pills">
+                {% for key, info in model_info.items() %}
+                <label class="model-pill-label">
+                    <input type="radio" name="model_choice" value="{{ key }}" {{ 'checked' if loop.first }}
+                        style="display:none;" onchange="onModelChange('{{ key }}')">
+                    <div class="model-pill-inner" id="pill_{{ key }}">
+                        <div class="model-badge color-{{ key }}">{{ info.badge }}</div>
+                        <div class="model-name">{{ info.label }}</div>
+                        <div class="model-scores">
+                            <span class="score-pill score-f1">F1: {{ info.f1 }}</span>
+                            <span class="score-pill score-auc">AUC: {{ info.auc }}</span>
+                        </div>
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+            <div
+                style="margin-top: 1rem; padding: 0.75rem 1rem; background: rgba(0,217,255,0.05); border-radius: 8px; font-size: 0.83rem; color: var(--text-secondary);">
+                <i class="fas fa-info-circle" style="color: var(--primary-cyan);"></i>
+                <strong>F1-Score</strong> = seberapa akurat model mendeteksi DDoS (semakin dekat ke 1.0 semakin baik).
+                <strong>AUC</strong> = kemampuan model membedakan normal vs serangan.
+            </div>
+        </div>
+
+        <!-- STEP 2: UPLOAD FILE -->
+        <div class="card" id="cardUpload">
+            <div class="card-header-row">
+                <div class="card-icon icon-green"><i class="fas fa-file-upload"></i></div>
+                <h3>Langkah 2: Upload File Data Jaringan</h3>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem;">
+                Upload file <strong>CSV</strong> berisi data network flow. File harus memiliki 10 kolom fitur jaringan.
+                <a href="#" onclick="toggleFormatHelp(); return false;"
+                    style="color: var(--primary-cyan); font-size: 0.85rem;">
+                    <i class="fas fa-question-circle"></i> Lihat format yang dibutuhkan
+                </a>
+            </p>
+
+            <!-- Format help -->
+            <div id="formatHelp"
+                style="display:none; margin-bottom: 1.25rem; background: rgba(0,0,0,0.3); border-radius: 12px; padding: 1.25rem; font-size: 0.83rem;">
+                <h4 style="color: var(--primary-cyan); margin-bottom: 0.75rem;"><i class="fas fa-columns"></i> Kolom
+                    yang Diperlukan (10 fitur):</h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.5rem;">
+                    {% set feat_names = [
+                    ('conn_state_encoded', 'Status koneksi (angka)'),
+                    ('orig_ip_bytes', 'Total bytes terkirim'),
+                    ('duration_pkts_ratio', 'Rasio durasi vs paket'),
+                    ('orig_pkts_per_sec', 'Kecepatan paket/detik'),
+                    ('orig_bytes_per_pkt', 'Bytes per paket'),
+                    ('orig_overhead_ratio', 'Rasio overhead header'),
+                    ('duration', 'Durasi koneksi (detik)'),
+                    ('orig_pkts', 'Jumlah paket terkirim'),
+                    ('proto_state_interaction', 'Interaksi protokol'),
+                    ('orig_payload', 'Bytes payload aktual')
+                    ] %}
+                    {% for feat, desc in feat_names %}
+                    <div style="padding: 0.4rem 0.75rem; background: rgba(255,255,255,0.04); border-radius: 6px;">
+                        <code style="color: var(--primary-cyan); font-size: 0.78rem;">{{ feat }}</code>
+                        <div style="color: var(--text-secondary); font-size: 0.75rem;">{{ desc }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <p style="margin-top: 0.75rem; color: var(--text-secondary);">
+                    <i class="fas fa-lightbulb" style="color: #f39c12;"></i>
+                    Kolom opsional: <code>binary_label</code> (0=Normal, 1=DDoS) — jika ada, sistem akan menampilkan
+                    evaluasi akurasi.
+                </p>
+            </div>
+
+            <!-- Upload zone -->
+            <div class="upload-zone" id="uploadZone">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <h3>Drag &amp; Drop atau Klik untuk Upload</h3>
+                <p>Format yang diterima: CSV, Excel (.xlsx, .xls) • Maks. 32MB</p>
+                <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" hidden>
+                <button class="btn btn-secondary" style="margin-top: 1rem;"
+                    onclick="document.getElementById('fileInput').click()">
+                    <i class="fas fa-folder-open"></i> Pilih File
+                </button>
+            </div>
+
+            <!-- File selected -->
+            <div class="file-info-bar" id="fileInfoBar" style="display: none; margin-top: 1rem;">
+                <i class="fas fa-file-csv"></i>
+                <div style="flex: 1;">
+                    <div class="name" id="fileNameText">-</div>
+                    <div class="size" id="fileSizeText">-</div>
+                </div>
+                <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;"
+                    onclick="clearFile()">
+                    <i class="fas fa-times"></i> Ganti
+                </button>
+            </div>
+
+            <!-- Upload button -->
+            <button class="btn btn-primary" id="btnAnalyze" onclick="doUpload()" disabled
+                style="width: 100%; margin-top: 1.5rem; padding: 1rem; font-size: 1rem;">
+                <i class="fas fa-search"></i> Mulai Analisis
+            </button>
+        </div>
+
+        <!-- LOADING -->
+        <div class="card loading-card" id="cardLoading" style="display: none;">
+            <div class="spinner-big"></div>
+            <h3 style="margin-bottom: 0.5rem;">Sedang Menganalisis Data...</h3>
+            <p style="color: var(--text-secondary);">Model AI sedang memeriksa setiap baris data jaringan. Proses ini
+                mungkin memakan 5–15 detik.</p>
+        </div>
+
+        <!-- ERROR -->
+        <div class="card" id="cardError" style="display: none; border-color: #ff006e;">
+            <div style="text-align: center; padding: 2rem;">
+                <i class="fas fa-exclamation-circle"
+                    style="font-size: 3rem; color: #ff006e; margin-bottom: 1rem; display: block;"></i>
+                <h3 style="color: #ff006e; margin-bottom: 0.5rem;">Terjadi Kesalahan</h3>
+                <p id="errorMsg" style="color: var(--text-secondary);"></p>
+                <button class="btn btn-secondary" onclick="resetAll()" style="margin-top: 1rem;">
+                    <i class="fas fa-redo"></i> Coba Lagi
+                </button>
+            </div>
+        </div>
+
+        <!-- HASIL ANALISIS -->
+        <div id="cardResults" style="display: none;">
+
+            <!-- Model badge -->
+            <div id="modelBadgeRow" style="text-align: center; margin-bottom: 1rem;"></div>
+
+            <!-- HASIL UTAMA BANNER -->
+            <div id="resultBanner" class="result-banner"></div>
+
+            <!-- RINGKASAN ANGKA -->
+            <div class="summary-boxes">
+                <div class="summary-box blue">
+                    <span class="big-number" id="rTotal">-</span>
+                    <div class="label">Total Data Dianalisis</div>
+                </div>
+                <div class="summary-box green">
+                    <span class="big-number" id="rBenign">-</span>
+                    <div class="label">Traffic Normal</div>
+                </div>
+                <div class="summary-box red">
+                    <span class="big-number" id="rDDoS">-</span>
+                    <div class="label">Terdeteksi Serangan</div>
+                </div>
+                <div class="summary-box purple">
+                    <span class="big-number" id="rProb">-</span>
+                    <div class="label">Rata-rata Kemungkinan Serangan</div>
+                </div>
+            </div>
+
+            <!-- METRIK EVALUASI (jika ada label) -->
+            <div class="card" id="cardMetrics" style="display: none;">
+                <div class="card-header-row">
+                    <div class="card-icon icon-cyan"><i class="fas fa-tachometer-alt"></i></div>
+                    <h3>Seberapa Akurat Model?</h3>
+                </div>
+                <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 1.25rem;">
+                    Karena data kamu sudah memiliki label benar/salah, kami bisa mengukur performa model secara
+                    langsung:
+                </p>
+                <div class="metric-boxes">
+                    <div class="metric-box">
+                        <span class="value" id="mAcc">-</span>
+                        <div class="metric-name">Akurasi</div>
+                        <div class="metric-desc">Persentase prediksi yang benar</div>
+                    </div>
+                    <div class="metric-box">
+                        <span class="value" id="mPrec">-</span>
+                        <div class="metric-name">Presisi</div>
+                        <div class="metric-desc">Dari semua yang dibilang "serangan", berapa persen yang benar?</div>
+                    </div>
+                    <div class="metric-box">
+                        <span class="value" id="mRec">-</span>
+                        <div class="metric-name">Recall</div>
+                        <div class="metric-desc">Dari semua serangan nyata, berapa persen yang berhasil terdeteksi?
+                        </div>
+                    </div>
+                    <div class="metric-box">
+                        <span class="value" id="mF1">-</span>
+                        <div class="metric-name">F1-Score</div>
+                        <div class="metric-desc">Keseimbangan antara Presisi dan Recall</div>
+                    </div>
+                </div>
+                <div id="metricInsight" class="explain-box" style="margin-top: 1.25rem;"></div>
+
+                <!-- CONFUSION MATRIX FRIENDLY -->
+                <div style="margin-top: 1.5rem;">
+                    <h4 style="margin-bottom: 0.5rem; font-size: 0.95rem;">
+                        <i class="fas fa-table" style="color: var(--primary-cyan);"></i>
+                        Rincian Hasil Prediksi
+                        <span class="info-tip"
+                            title="Confusion Matrix: tabel yang menunjukkan detail prediksi benar dan salah">?</span>
+                    </h4>
+                    <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 0.75rem;">
+                        Tabel ini menunjukkan detail hasil prediksi untuk setiap kategori:
+                    </p>
+                    <div class="cm-grid" id="cmGrid">
+                        <div class="cm-cell cm-tn">
+                            <span class="cm-count" id="cmTN">-</span>
+                            <span class="cm-label" style="color: var(--primary-cyan);">Benar Normal ✓</span>
+                            <div class="cm-what">Traffic normal, diprediksi normal</div>
+                        </div>
+                        <div class="cm-cell cm-fp">
+                            <span class="cm-count" id="cmFP">-</span>
+                            <span class="cm-label" style="color: #f39c12;">Alarm Palsu !</span>
+                            <div class="cm-what">Traffic normal, salah diprediksi serangan</div>
+                        </div>
+                        <div class="cm-cell cm-fn">
+                            <span class="cm-count" id="cmFN">-</span>
+                            <span class="cm-label" style="color: #ff006e;">Serangan Lolos ✗</span>
+                            <div class="cm-what">Traffic serangan, tapi tidak terdeteksi — BERBAHAYA!</div>
+                        </div>
+                        <div class="cm-cell cm-tp">
+                            <span class="cm-count" id="cmTP">-</span>
+                            <span class="cm-label" style="color: var(--neon-green);">Serangan Terdeteksi ✓</span>
+                            <div class="cm-what">Traffic serangan, berhasil terdeteksi</div>
+                        </div>
+                    </div>
+                    <div id="cmInsight" class="explain-box" style="margin-top: 1rem;"></div>
+                </div>
+            </div>
+
+            <!-- SHAP: FAKTOR PENYEBAB -->
+            <div class="card" id="cardSHAP">
+                <div class="card-header-row">
+                    <div class="card-icon icon-purple"><i class="fas fa-lightbulb"></i></div>
+                    <h3>Faktor Apa yang Paling Mempengaruhi Keputusan AI?</h3>
+                </div>
+                <div class="explain-box" style="margin-bottom: 1.25rem;">
+                    <h4><i class="fas fa-question-circle"></i> Interpretasi Nilai SHAP Global:</h4>
+                    <p style="margin-bottom: 0.75rem;">
+                        Grafik ini menunjukkan tingkat pengaruh rata-rata dari 10 karakteristik jaringan yang dihitung
+                        menggunakan algoritma **SHAP (SHapley Additive exPlanations)** secara global pada kumpulan data
+                        yang Anda unggah.
+                    </p>
+                    <ul
+                        style="padding-left: 1.2rem; display: grid; gap: 0.35rem; font-size: 0.82rem; color: var(--text-secondary); list-style-type: square;">
+                        <li><strong>Panjang Batang Grafik:</strong> Menggambarkan tingkat dominasi fitur dalam keputusan
+                            model AI. Semakin panjang batangnya, semakin kuat pengaruh fitur tersebut untuk
+                            mengelompokkan data (DDoS vs Normal).</li>
+                        <li><strong>Skala Nilai Absolut (Sumbu X):</strong> Mewakili nilai rata-rata kontribusi absolut
+                            SHAP. Rentang dimulai dari 0 (tidak berpengaruh) hingga nilai positif tak terhingga (semakin
+                            tinggi, semakin berpengaruh).</li>
+                        <li><strong>Prioritas Keamanan:</strong> Administrator jaringan dapat memfokuskan pemantauan
+                            real-time pada 3 parameter teratas untuk mempercepat identifikasi anomali serangan DDoS.
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- SHAP bars (friendly) -->
+                <div id="shapBars"></div>
+
+                <!-- Penjelasan fitur paling penting -->
+                <div id="shapTopExplain" style="margin-top: 1.5rem;"></div>
+            </div>
+
+            <!-- TABEL PREDIKSI -->
+            <div class="card">
+                <div class="card-header-row">
+                    <div class="card-icon icon-green"><i class="fas fa-list-alt"></i></div>
+                    <h3>Detail Hasil Per Data</h3>
+                </div>
+                <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 1rem;">
+                    Menampilkan <strong id="sampleShown">-</strong> data pertama dari total <strong
+                        id="sampleTotal">-</strong>.
+                    Kolom <em>"Keyakinan"</em> menunjukkan seberapa yakin AI atas prediksinya.
+                </p>
+                <div
+                    style="max-height: 450px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 12px;">
+                    <table class="pred-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Hasil Prediksi</th>
+                                <th>Keyakinan AI</th>
+                                <th>Label Asli</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="predTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Reset button -->
+            <div style="text-align: center; margin-top: 1rem;">
+                <button class="btn btn-secondary" onclick="resetAll()">
+                    <i class="fas fa-redo"></i> Analisis File Lain
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // ──────────────────── STATE ────────────────────
+    let selectedFile = null;
+
+    // Feature friendly names
+    const FEAT_FRIENDLY = {
+        'conn_state_encoded': 'Status Koneksi',
+        'orig_ip_bytes': 'Total Bytes Terkirim',
+        'duration_pkts_ratio': 'Rasio Durasi vs Paket',
+        'orig_pkts_per_sec': 'Kecepatan Paket/Detik',
+        'orig_bytes_per_pkt': 'Ukuran Rata-rata Paket',
+        'orig_overhead_ratio': 'Rasio Overhead Header',
+        'duration': 'Durasi Koneksi',
+        'orig_pkts': 'Jumlah Paket Terkirim',
+        'proto_state_interaction': 'Kombinasi Protokol-Status',
+        'orig_payload': 'Payload Aktual',
+    };
+
+    const FEAT_EXPLAIN = {
+        'conn_state_encoded': 'Status koneksi TCP. Serangan DDoS sering menghasilkan banyak koneksi yang gagal (S0, REJ).',
+        'orig_ip_bytes': 'Total data yang dikirim. Flooding attack punya pola bytes yang sangat seragam.',
+        'duration_pkts_ratio': 'Waktu per paket. Serangan flooding punya nilai sangat kecil (banyak paket dalam waktu singkat).',
+        'orig_pkts_per_sec': 'Kecepatan pengiriman paket. Serangan DDoS biasanya sangat cepat (>1000 paket/detik).',
+        'orig_bytes_per_pkt': 'Ukuran tiap paket. Botnet sering kirim paket kecil yang seragam.',
+        'orig_overhead_ratio': 'Proporsi header vs isi. SYN flood punya hampir semua header, minim isi.',
+        'duration': 'Lama koneksi. Koneksi botnet biasanya sangat singkat (<0.1 detik).',
+        'orig_pkts': 'Jumlah paket yang dikirim. Flooding attack kirim sangat banyak paket.',
+        'proto_state_interaction': 'Kombinasi antara jenis protokol dan status koneksi.',
+        'orig_payload': 'Isi data aktual. Serangan sering punya payload sangat kecil atau kosong.',
+    };
+
+    // ──────────────────── MODEL PILLS ────────────────────
+    function onModelChange(key) {
+        document.querySelectorAll('.model-pill-inner').forEach(el => {
+            el.style.borderColor = 'var(--border-color)';
+            el.style.background = 'transparent';
+        });
+        const pill = document.getElementById('pill_' + key);
+        if (pill) {
+            pill.style.borderColor = 'var(--primary-cyan)';
+            pill.style.background = 'rgba(0,217,255,0.08)';
+        }
+    }
+    // Init first pill
+    document.addEventListener('DOMContentLoaded', () => {
+        const first = document.querySelector('input[name="model_choice"]:checked');
+        if (first) onModelChange(first.value);
+    });
+
+    // ──────────────────── FORMAT HELP ────────────────────
+    function toggleFormatHelp() {
+        const el = document.getElementById('formatHelp');
+        el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+
+    // ──────────────────── FILE HANDLING ────────────────────
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+
+    uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+    uploadZone.addEventListener('drop', e => {
+        e.preventDefault(); uploadZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', e => { if (e.target.files.length > 0) handleFile(e.target.files[0]); });
+
+    function handleFile(file) {
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (!['csv', 'xlsx', 'xls'].includes(ext)) { showError('Hanya file CSV atau Excel yang diizinkan.'); return; }
+        selectedFile = file;
+        document.getElementById('fileNameText').textContent = file.name;
+        document.getElementById('fileSizeText').textContent = formatBytes(file.size);
+        document.getElementById('uploadZone').style.display = 'none';
+        document.getElementById('fileInfoBar').style.display = 'flex';
+        document.getElementById('btnAnalyze').disabled = false;
+        // Update step
+        markStep(2, 'active');
+    }
+
+    function clearFile() {
+        selectedFile = null; fileInput.value = '';
+        document.getElementById('uploadZone').style.display = 'flex';
+        document.getElementById('fileInfoBar').style.display = 'none';
+        document.getElementById('btnAnalyze').disabled = true;
+    }
+
+    function formatBytes(b) {
+        if (b < 1024) return b + ' B';
+        if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+        return (b / 1024 / 1024).toFixed(1) + ' MB';
+    }
+
+    // ──────────────────── UPLOAD & PREDICT ────────────────────
+    async function doUpload() {
+        if (!selectedFile) return;
+        const model = document.querySelector('input[name="model_choice"]:checked')?.value || 'rf';
+
+        // UI: show loading
+        document.getElementById('cardUpload').style.display = 'none';
+        document.getElementById('cardModel').style.display = 'none';
+        document.getElementById('cardResults').style.display = 'none';
+        document.getElementById('cardError').style.display = 'none';
+        document.getElementById('cardLoading').style.display = 'block';
+        markStep(2, 'done'); markStep(3, 'active');
+
+        const fd = new FormData();
+        fd.append('file', selectedFile);
+        fd.append('model_choice', model);
+
+        try {
+            const res = await fetch('/upload', { method: 'POST', body: fd });
+            const data = await res.json();
+            document.getElementById('cardLoading').style.display = 'none';
+            if (!res.ok) throw new Error(data.error || 'Gagal menganalisis file.');
+            renderResults(data);
+        } catch (err) {
+            document.getElementById('cardLoading').style.display = 'none';
+            showError(err.message);
+        }
+    }
+
+    // ──────────────────── RENDER RESULTS ────────────────────
+    function renderResults(data) {
+        document.getElementById('cardResults').style.display = 'block';
+        markStep(3, 'done');
+
+        // Model badge
+        if (data.model_used) {
+            const mu = data.model_used;
+            document.getElementById('modelBadgeRow').innerHTML = `
+            <span style="display:inline-flex;align-items:center;gap:.6rem;background:rgba(0,217,255,.08);
+                border:1px solid ${mu.color};border-radius:20px;padding:.45rem 1.25rem;font-size:.9rem;">
+                <i class="fas fa-robot" style="color:${mu.color}"></i>
+                <strong style="color:${mu.color}">${mu.badge}</strong>
+                <span>${mu.label}</span>
+                <span style="color:var(--text-secondary);font-size:.78rem;">F1 ${mu.f1} &nbsp;|&nbsp; AUC ${mu.auc}</span>
+            </span>`;
+        }
+
+        // Banner
+        const ddosPct = data.total_samples > 0 ? (data.predicted_ddos / data.total_samples * 100) : 0;
+        let bannerClass, bannerIcon, bannerTitle, bannerDesc;
+        if (ddosPct >= 30) {
+            bannerClass = 'danger'; bannerIcon = '🚨';
+            bannerTitle = 'PERINGATAN: Serangan DDoS Terdeteksi!';
+            bannerDesc = `<strong>${data.predicted_ddos.toLocaleString()}</strong> dari ${data.total_samples.toLocaleString()} koneksi (${ddosPct.toFixed(1)}%) teridentifikasi sebagai serangan DDoS. Segera lakukan tindakan keamanan!`;
+        } else if (ddosPct >= 5) {
+            bannerClass = 'warning'; bannerIcon = '⚠️';
+            bannerTitle = 'Aktivitas Mencurigakan Ditemukan';
+            bannerDesc = `<strong>${data.predicted_ddos.toLocaleString()}</strong> koneksi (${ddosPct.toFixed(1)}%) terdeteksi mencurigakan. Perlu penyelidikan lebih lanjut.`;
+        } else {
+            bannerClass = 'safe'; bannerIcon = '✅';
+            bannerTitle = 'Jaringan Aman — Tidak Ada Serangan Signifikan';
+            bannerDesc = `Hanya <strong>${data.predicted_ddos.toLocaleString()}</strong> koneksi (${ddosPct.toFixed(1)}%) yang terdeteksi sebagai serangan. Traffic jaringan kamu tampak normal.`;
+        }
+        document.getElementById('resultBanner').className = `result-banner ${bannerClass}`;
+        document.getElementById('resultBanner').innerHTML = `
+        <div class="banner-icon">${bannerIcon}</div>
+        <div>
+            <div class="banner-title">${bannerTitle}</div>
+            <div class="banner-desc">${bannerDesc}</div>
+        </div>`;
+
+        // Summary boxes
+        document.getElementById('rTotal').textContent = data.total_samples.toLocaleString();
+        document.getElementById('rBenign').textContent = data.predicted_benign.toLocaleString();
+        document.getElementById('rDDoS').textContent = data.predicted_ddos.toLocaleString();
+        document.getElementById('rProb').textContent = (data.avg_probability * 100).toFixed(1) + '%';
+
+        // Metrics
+        if (data.has_labels && data.metrics) {
+            document.getElementById('cardMetrics').style.display = 'block';
+            const m = data.metrics;
+            document.getElementById('mAcc').textContent = (m.accuracy * 100).toFixed(2) + '%';
+            document.getElementById('mPrec').textContent = (m.precision * 100).toFixed(2) + '%';
+            document.getElementById('mRec').textContent = (m.recall * 100).toFixed(2) + '%';
+            document.getElementById('mF1').textContent = (m.f1_score * 100).toFixed(2) + '%';
+
+            // Metric insight
+            const f1 = m.f1_score;
+            let mIcon, mClass, mMsg;
+            if (f1 >= 0.95) { mIcon = '🎯'; mClass = 'insight-good'; mMsg = `Performa model <strong>sangat baik</strong>! F1-Score ${(f1 * 100).toFixed(1)}% artinya model hampir sempurna dalam mendeteksi serangan.`; }
+            else if (f1 >= 0.85) { mIcon = '👍'; mClass = ''; mMsg = `Performa model <strong>baik</strong>. F1-Score ${(f1 * 100).toFixed(1)}%.`; }
+            else { mIcon = '⚠️'; mClass = ''; mMsg = `Performa model <strong>cukup</strong>. F1-Score ${(f1 * 100).toFixed(1)}%. Mungkin data perlu diperiksa.`; }
+            document.getElementById('metricInsight').className = `explain-box ${mClass}`;
+            document.getElementById('metricInsight').innerHTML = `<h4>${mIcon} Interpretasi Hasil</h4><p>${mMsg}</p>`;
+
+            // Confusion matrix
+            if (data.confusion_matrix_data) {
+                const cm = data.confusion_matrix_data;
+                document.getElementById('cmTN').textContent = cm.tn.toLocaleString();
+                document.getElementById('cmFP').textContent = cm.fp.toLocaleString();
+                document.getElementById('cmFN').textContent = cm.fn.toLocaleString();
+                document.getElementById('cmTP').textContent = cm.tp.toLocaleString();
+                // CM insight
+                let cmMsg = '';
+                if (cm.fn > 0) cmMsg += `<strong style="color:#ff006e;">${cm.fn.toLocaleString()} serangan tidak terdeteksi (FN)</strong> — ini yang paling berbahaya dan perlu diperhatikan. `;
+                if (cm.fp > 0) cmMsg += `<strong style="color:#f39c12;">${cm.fp.toLocaleString()} alarm palsu (FP)</strong> — traffic normal yang salah diklasifikasikan sebagai serangan.`;
+                if (!cmMsg) cmMsg = 'Model bekerja sempurna pada data ini — tidak ada kesalahan deteksi!';
+                document.getElementById('cmInsight').innerHTML = `<h4>Perhatian</h4><p>${cmMsg}</p>`;
+            }
+        }
+
+        // SHAP
+        if (data.shap_importance && data.shap_importance.length > 0) {
+            renderSHAP(data.shap_importance);
+        } else {
+            document.getElementById('cardSHAP').innerHTML += '<p style="color: var(--text-secondary); text-align: center;">Analisis SHAP tidak tersedia untuk model Ensemble.</p>';
+        }
+
+        // Predictions table
+        const preds = data.sample_predictions || [];
+        document.getElementById('sampleShown').textContent = preds.length;
+        document.getElementById('sampleTotal').textContent = data.total_samples.toLocaleString();
+
+        const tbody = document.getElementById('predTableBody');
+        tbody.innerHTML = '';
+        preds.forEach(p => {
+            const isDDoS = p.prediction === 'DDoS';
+            const prob = p.probability;
+            // Hitung keyakinan kelas yang diprediksi (DDoS = prob, Normal = 1 - prob)
+            const confidenceVal = isDDoS ? prob : (1.0 - prob);
+            const probPct = (confidenceVal * 100).toFixed(1);
+            const barColor = isDDoS ? '#ff006e' : 'var(--neon-green)';
+
+            let statusHtml = '-';
+            if (p.actual !== 'N/A') {
+                const correct = (isDDoS && p.actual === 'DDoS') || (!isDDoS && p.actual === 'Benign');
+                statusHtml = correct
+                    ? '<span class="badge-correct">✓ Benar</span>'
+                    : '<span class="badge-wrong">✗ Salah</span>';
+            }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+            <td style="color:var(--text-secondary); font-size:0.8rem;">${p.index + 1}</td>
+            <td><span class="${isDDoS ? 'badge-ddos' : 'badge-benign'}">${isDDoS ? '⚠ Serangan' : '✓ Normal'}</span></td>
+            <td>
+                <div style="font-size:0.85rem; font-weight:600; color:${barColor};">${probPct}%</div>
+                <div class="prob-bar-mini"><div class="prob-fill-mini" style="width:${probPct}%; background:${barColor};"></div></div>
+            </td>
+            <td style="color:var(--text-secondary); font-size:0.82rem;">${p.actual !== 'N/A' ? (p.actual === 'DDoS' ? '⚠ Serangan' : '✓ Normal') : '-'}</td>
+            <td>${statusHtml}</td>`;
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('cardResults').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // ──────────────────── SHAP BARS ────────────────────
+    function renderSHAP(shapData) {
+        const top = shapData.slice(0, 10);
+        const maxVal = Math.max(...top.map(f => f.Importance));
+
+        const barsHtml = top.map((f, i) => {
+            const pct = maxVal > 0 ? (f.Importance / maxVal * 100) : 0;
+            const name = FEAT_FRIENDLY[f.Feature] || f.Feature;
+            const score = f.Importance.toFixed(5);
+            return `
+        <div class="shap-bar-item">
+            <div class="shap-bar-label">
+                <span class="shap-bar-name">${i + 1}. ${name}</span>
+                <span class="shap-bar-score">${score}</span>
+            </div>
+            <div class="shap-bar-track">
+                <div class="shap-bar-fill" style="width: ${pct.toFixed(1)}%;"></div>
+            </div>
+        </div>`;
+        }).join('');
+        document.getElementById('shapBars').innerHTML = barsHtml;
+
+        // Top feature explanation
+        if (top.length > 0) {
+            const topFeat = top[0];
+            const topName = FEAT_FRIENDLY[topFeat.Feature] || topFeat.Feature;
+            const topExpl = FEAT_EXPLAIN[topFeat.Feature] || 'Karakteristik ini memiliki pengaruh paling besar pada deteksi.';
+            document.getElementById('shapTopExplain').innerHTML = `
+            <div class="explain-box insight-good">
+                <h4><i class="fas fa-trophy"></i> Faktor Terpenting: "${topName}"</h4>
+                <p>${topExpl}</p>
+            </div>`;
+        }
+    }
+
+    // ──────────────────── UTILS ────────────────────
+    function showError(msg) {
+        document.getElementById('cardError').style.display = 'block';
+        document.getElementById('errorMsg').textContent = msg;
+    }
+
+    function resetAll() {
+        clearFile();
+        document.getElementById('cardModel').style.display = 'block';
+        document.getElementById('cardUpload').style.display = 'block';
+        document.getElementById('cardResults').style.display = 'none';
+        document.getElementById('cardError').style.display = 'none';
+        document.getElementById('cardLoading').style.display = 'none';
+        // Reset steps
+        ['step1', 'step2', 'step3'].forEach(id => document.getElementById(id).className = 'step-dot');
+        ['line1', 'line2'].forEach(id => document.getElementById(id).className = 'step-line');
+        document.getElementById('step1').classList.add('active');
+    }
+
+    function markStep(n, state) {
+        const el = document.getElementById('step' + n);
+        if (el) { el.className = 'step-dot ' + state; }
+        if (n > 1) {
+            const line = document.getElementById('line' + (n - 1));
+            if (line && state !== 'active') line.className = 'step-line done';
+        }
+    }
+</script>
+{% endblock %}

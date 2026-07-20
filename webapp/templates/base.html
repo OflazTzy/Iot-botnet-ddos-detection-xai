@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}DDoS Detection System{% endblock %}</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    {% block extra_css %}{% endblock %}
+  </head>
+  <body>
+    <!-- Navigation -->
+    <nav class="navbar">
+      <div class="container">
+        <div class="nav-brand">
+          <span>DDoS Detection System</span>
+        </div>
+        <ul class="nav-menu">
+          <li>
+            <a
+              href="{{ url_for('home') }}"
+              class="nav-link {% if request.endpoint == 'home' %}active{% endif %}"
+            >
+              <i class="fas fa-home"></i> Beranda
+            </a>
+          </li>
+          <li>
+            <a
+              href="{{ url_for('predict_page') }}"
+              class="nav-link {% if request.endpoint == 'predict_page' %}active{% endif %}"
+            >
+              <i class="fas fa-upload"></i> Upload CSV
+            </a>
+          </li>
+          <li>
+            <a
+              href="{{ url_for('manual_input') }}"
+              class="nav-link {% if request.endpoint == 'manual_input' %}active{% endif %}"
+            >
+              <i class="fas fa-keyboard"></i> Input Manual
+            </a>
+          </li>
+          <li>
+            <a
+              href="/model-info"
+              class="nav-link"
+            >
+              <i class="fas fa-info-circle"></i> Informasi Sistem
+            </a>
+          </li>
+        </ul>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">{% block content %}{% endblock %}</main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="container">
+        <p>
+          &copy; 2026 DDoS Detection System | Penelitian IoT Botnet Detection
+        </p>
+        <p class="footer-tech">Powered by Random Forest & SHAP</p>
+      </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

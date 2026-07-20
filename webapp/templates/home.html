@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+
+{% block title %}Beranda - Sistem Deteksi DDoS IoT{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero-section {
+    min-height: 90vh;
+    display: flex;
+    align-items: center;
+    background: radial-gradient(ellipse at 60% 50%, rgba(0,217,255,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 20% 80%, rgba(0,255,159,0.06) 0%, transparent 50%);
+}
+.hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(0,217,255,0.1);
+    border: 1px solid rgba(0,217,255,0.3);
+    border-radius: 50px;
+    padding: 0.4rem 1.2rem;
+    font-size: 0.85rem;
+    color: var(--primary-cyan);
+    margin-bottom: 1.5rem;
+    animation: pulse-border 2s infinite;
+}
+@keyframes pulse-border {
+    0%, 100% { border-color: rgba(0,217,255,0.3); }
+    50% { border-color: rgba(0,217,255,0.7); }
+}
+.hero-title { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; line-height: 1.15; margin-bottom: 1.25rem; }
+.hero-desc { font-size: 1.15rem; color: var(--text-secondary); line-height: 1.8; max-width: 600px; margin-bottom: 2rem; }
+.hero-cta-group { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 3rem; }
+.btn-xl { padding: 1rem 2rem; font-size: 1.1rem; border-radius: 12px; }
+
+/* Cara Kerja */
+.how-section { padding: 5rem 0; }
+.step-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-top: 3rem; }
+.step-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 2rem 1.5rem;
+    text-align: center;
+    position: relative;
+    transition: transform 0.3s, border-color 0.3s;
+}
+.step-card:hover { transform: translateY(-6px); border-color: var(--primary-cyan); }
+.step-number {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, var(--primary-cyan), var(--neon-green));
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; font-weight: 800; color: #0a192f;
+    margin: 0 auto 1rem;
+}
+.step-card h3 { font-size: 1rem; color: var(--text-primary); margin-bottom: 0.5rem; }
+.step-card p { font-size: 0.88rem; color: var(--text-secondary); line-height: 1.6; }
+.step-connector {
+    display: none;
+}
+@media (min-width: 900px) {
+    .step-card::after {
+        content: '→';
+        position: absolute;
+        right: -1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--primary-cyan);
+        font-size: 1.5rem;
+        z-index: 2;
+    }
+    .step-card:last-child::after { display: none; }
+}
+
+/* Kenapa Penting */
+.why-section { padding: 5rem 0; background: rgba(0,0,0,0.2); }
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
+@media (max-width: 768px) { .why-grid { grid-template-columns: 1fr; } }
+.why-visual {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 2rem;
+}
+.threat-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    background: rgba(0,0,0,0.2);
+    border-left: 4px solid;
+}
+.threat-item.red { border-color: #ff006e; }
+.threat-item.orange { border-color: #f39c12; }
+.threat-item.green { border-color: var(--neon-green); }
+.threat-icon { font-size: 1.5rem; width: 40px; text-align: center; }
+.threat-text h4 { font-size: 0.9rem; margin-bottom: 0.2rem; }
+.threat-text p { font-size: 0.8rem; color: var(--text-secondary); }
+.why-points { list-style: none; padding: 0; }
+.why-points li {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+.why-points li:last-child { border-bottom: none; }
+.why-points li i { color: var(--neon-green); margin-top: 3px; flex-shrink: 0; }
+
+/* Stats */
+.stats-section { padding: 4rem 0; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; }
+.stat-box {
+    text-align: center;
+    padding: 2rem 1rem;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+}
+.stat-number { font-size: 2.5rem; font-weight: 800; color: var(--primary-cyan); display: block; }
+.stat-label { font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<div class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-10 offset-lg-1 text-center" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                <div class="hero-badge">
+                    <i class="fas fa-shield-alt"></i> Sistem Deteksi Ancaman Siber
+                </div>
+                <h1 class="hero-title">
+                    <span class="gradient-text">Deteksi Serangan DDoS</span><br>
+                    pada Jaringan IoT
+                </h1>
+                <p class="hero-desc">
+                    Sistem cerdas berbasis <strong>Machine Learning</strong> yang mampu mendeteksi serangan 
+                    DDoS (Distributed Denial of Service) pada perangkat Internet of Things (IoT) secara 
+                    otomatis — dengan akurasi hingga <strong>97.46%</strong>.
+                </p>
+                <div class="hero-cta-group" style="justify-content: center;">
+                    <a href="{{ url_for('predict_page') }}" class="btn btn-primary btn-xl">
+                        <i class="fas fa-search"></i> Mulai Deteksi Sekarang
+                    </a>
+                    <a href="{{ url_for('model_info_page') }}" class="btn btn-secondary btn-xl">
+                        <i class="fas fa-info-circle"></i> Tentang Model
+                    </a>
+                </div>
+                <!-- Quick stats -->
+                <div style="display: flex; gap: 2rem; flex-wrap: wrap; justify-content: center;">
+                    <div>
+                        <span style="font-size: 1.8rem; font-weight: 800; color: var(--neon-green);">97.46%</span>
+                        <p style="font-size: 0.8rem; color: var(--text-secondary);">Akurasi F1-Score</p>
+                    </div>
+                    <div>
+                        <span style="font-size: 1.8rem; font-weight: 800; color: var(--primary-cyan);">50.000</span>
+                        <p style="font-size: 0.8rem; color: var(--text-secondary);">Data Latih</p>
+                    </div>
+                    <div>
+                        <span style="font-size: 1.8rem; font-weight: 800; color: #f093fb;">3</span>
+                        <p style="font-size: 0.8rem; color: var(--text-secondary);">Model ML</p>
+                    </div>
+                    <div>
+                        <span style="font-size: 1.8rem; font-weight: 800; color: #f39c12;">4</span>
+                        <p style="font-size: 0.8rem; color: var(--text-secondary);">Dataset CTU</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CARA KERJA -->
+<div class="how-section">
+    <div class="container">
+        <div style="text-align: center; margin-bottom: 1rem;">
+            <span style="color: var(--primary-cyan); font-size: 0.9rem; font-weight: 600; text-transform: uppercase; letter-spacing: 2px;">
+                <i class="fas fa-cogs"></i> Cara Kerja
+            </span>
+        </div>
+        <h2 class="section-title" style="text-align: center;">Bagaimana Sistem Ini Bekerja?</h2>
+        <p style="text-align:center; color: var(--text-secondary); max-width: 600px; margin: 0 auto 3rem;">
+            Cukup upload file data jaringan kamu, sistem akan langsung menganalisis dan memberikan hasil deteksi.
+        </p>
+        <div class="step-grid">
+            <div class="step-card">
+                <div class="step-number">1</div>
+                <i class="fas fa-file-upload" style="font-size: 2rem; color: var(--primary-cyan); margin-bottom: 1rem;"></i>
+                <h3>Upload Data</h3>
+                <p>Upload file CSV berisi data lalu lintas jaringan (network flow) dari perangkat IoT kamu.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">2</div>
+                <i class="fas fa-brain" style="font-size: 2rem; color: var(--neon-green); margin-bottom: 1rem;"></i>
+                <h3>Analisis AI</h3>
+                <p>Model Machine Learning menganalisis 10 karakteristik jaringan untuk mengenali pola serangan.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">3</div>
+                <i class="fas fa-chart-pie" style="font-size: 2rem; color: #f093fb; margin-bottom: 1rem;"></i>
+                <h3>Hasil Deteksi</h3>
+                <p>Sistem menampilkan hasil: apakah traffic <strong>Normal (Benign)</strong> atau <strong>Serangan DDoS</strong>.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">4</div>
+                <i class="fas fa-lightbulb" style="font-size: 2rem; color: #f39c12; margin-bottom: 1rem;"></i>
+                <h3>Penjelasan</h3>
+                <p>Grafik SHAP menjelaskan <em>alasan</em> mengapa sistem memutuskan sesuatu itu serangan atau bukan.</p>
+            </div>
+        </div>
+        <div style="text-align: center; margin-top: 3rem;">
+            <a href="{{ url_for('predict_page') }}" class="btn btn-primary btn-xl">
+                <i class="fas fa-rocket"></i> Coba Sekarang
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- KENAPA PENTING -->
+<div class="why-section">
+    <div class="container">
+        <div class="why-grid">
+            <div>
+                <span style="color: var(--primary-cyan); font-size: 0.9rem; font-weight: 600; text-transform: uppercase; letter-spacing: 2px;">
+                    <i class="fas fa-exclamation-triangle"></i> Ancaman Nyata
+                </span>
+                <h2 style="font-size: 2rem; font-weight: 800; margin: 1rem 0; line-height: 1.3;">
+                    Mengapa Deteksi DDoS pada IoT Itu Penting?
+                </h2>
+                <ul class="why-points">
+                    <li>
+                        <i class="fas fa-check-circle"></i>
+                        Perangkat IoT (kamera CCTV, router, smart TV) sering dijadikan "robot" penyerang karena keamanannya lemah.
+                    </li>
+                    <li>
+                        <i class="fas fa-check-circle"></i>
+                        Serangan DDoS dari botnet IoT bisa melumpuhkan website, server, hingga layanan publik selama berjam-jam.
+                    </li>
+                    <li>
+                        <i class="fas fa-check-circle"></i>
+                        Deteksi manual sangat sulit karena volume data jaringan yang sangat besar — butuh kecerdasan buatan.
+                    </li>
+                    <li>
+                        <i class="fas fa-check-circle"></i>
+                        Sistem ini dilatih dengan data nyata dari CTU University (4 sub-dataset IoT botnet riil).
+                    </li>
+                </ul>
+            </div>
+            <div class="why-visual">
+                <h3 style="margin-bottom: 1.5rem; color: var(--text-primary); font-size: 1rem; font-weight: 600;">
+                    <i class="fas fa-network-wired" style="color: var(--primary-cyan);"></i> Kondisi Jaringan IoT
+                </h3>
+                <div class="threat-item red">
+                    <div class="threat-icon"><i class="fas fa-skull-crossbones" style="color: #ff006e;"></i></div>
+                    <div class="threat-text">
+                        <h4 style="color: #ff006e;">Serangan DDoS (Malicious)</h4>
+                        <p>Traffic berbahaya dari botnet — terdeteksi oleh sistem ini</p>
+                    </div>
+                </div>
+                <div class="threat-item orange">
+                    <div class="threat-icon"><i class="fas fa-bug" style="color: #f39c12;"></i></div>
+                    <div class="threat-text">
+                        <h4 style="color: #f39c12;">Malware IoT (Mirai, Gafgyt)</h4>
+                        <p>Jenis malware yang menginfeksi perangkat IoT dan menjadikannya botnet</p>
+                    </div>
+                </div>
+                <div class="threat-item green">
+                    <div class="threat-icon"><i class="fas fa-check-circle" style="color: var(--neon-green);"></i></div>
+                    <div class="threat-text">
+                        <h4 style="color: var(--neon-green);">Traffic Normal (Benign)</h4>
+                        <p>Aktivitas jaringan yang aman dan tidak berbahaya</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- APA ITU DDOS (edukasi awam) -->
+<div style="padding: 5rem 0;">
+    <div class="container">
+        <div style="text-align: center; margin-bottom: 3rem;">
+            <span style="color: var(--neon-green); font-size: 0.9rem; font-weight: 600; text-transform: uppercase; letter-spacing: 2px;">
+                <i class="fas fa-book-open"></i> Edukasi
+            </span>
+            <h2 class="section-title" style="text-align: center; margin-top: 0.5rem;">Apa Itu Serangan DDoS?</h2>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
+            <div style="background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 2rem;">
+                <div style="font-size: 2rem; margin-bottom: 1rem;">🌊</div>
+                <h3 style="color: var(--primary-cyan); margin-bottom: 0.75rem;">Ibarat Banjir di Jalan</h3>
+                <p style="color: var(--text-secondary); line-height: 1.7; font-size: 0.95rem;">
+                    Bayangkan ribuan mobil serentak masuk ke satu jalan kecil. Jalan macet total, tidak ada mobil normal yang bisa lewat. 
+                    Itulah DDoS — ribuan perangkat mengirim data serentak ke satu server hingga server tidak bisa melayani pengguna biasa.
+                </p>
+            </div>
+            <div style="background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 2rem;">
+                <div style="font-size: 2rem; margin-bottom: 1rem;">🤖</div>
+                <h3 style="color: var(--neon-green); margin-bottom: 0.75rem;">Botnet = Tentara Robot</h3>
+                <p style="color: var(--text-secondary); line-height: 1.7; font-size: 0.95rem;">
+                    Hacker mengendalikan ribuan perangkat IoT yang sudah terinfeksi malware (disebut "botnet"). 
+                    Perangkat-perangkat ini menjadi "tentara robot" yang menyerang target secara bersamaan tanpa sepengetahuan pemiliknya.
+                </p>
+            </div>
+            <div style="background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 2rem;">
+                <div style="font-size: 2rem; margin-bottom: 1rem;">🔍</div>
+                <h3 style="color: #f093fb; margin-bottom: 0.75rem;">Bagaimana AI Mendeteksi?</h3>
+                <p style="color: var(--text-secondary); line-height: 1.7; font-size: 0.95rem;">
+                    AI mempelajari pola perilaku traffic jaringan — seperti seberapa cepat paket dikirim, seberapa besar ukurannya, 
+                    status koneksinya. Pola botnet berbeda dari traffic normal, dan AI bisa mengenalinya dalam hitungan detik.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CTA FOOTER -->
+<div style="padding: 4rem 0; background: linear-gradient(135deg, rgba(0,217,255,0.05) 0%, rgba(0,255,159,0.05) 100%); border-top: 1px solid var(--border-color);">
+    <div class="container" style="text-align: center;">
+        <h2 style="font-size: 2rem; font-weight: 800; margin-bottom: 1rem;">
+            Siap Mendeteksi Ancaman di Jaringan Kamu?
+        </h2>
+        <p style="color: var(--text-secondary); margin-bottom: 2rem; max-width: 500px; margin-left: auto; margin-right: auto;">
+            Upload file CSV data jaringan dan dapatkan hasil analisis dalam hitungan detik.
+        </p>
+        <a href="{{ url_for('predict_page') }}" class="btn btn-primary btn-xl">
+            <i class="fas fa-shield-alt"></i> Mulai Deteksi Sekarang
+        </a>
+    </div>
+</div>
+{% endblock %}
