@@ -64,13 +64,21 @@ Modeling 2/
 
 Untuk mereproduksi seluruh hasil penelitian dari awal hingga aplikasi web siap digunakan, ikuti alur pipeline berikut:
 
-### Langkah 1: Pembuatan Dataset Seimbang 50k (`create_50k_balanced_dataset.py`)
-Tahap awal adalah melakukan pra-pemrosesan data, penyaringan anomali, rekayasa fitur (*feature engineering*), serta menyeimbangkan kelas lalu lintas jaringan (DDoS vs Normal) sebanyak 50,000 baris sampel:
-* Pastikan python Anda aktif, lalu jalankan script berikut pada direktori utama:
-  ```bash
-  python create_50k_balanced_dataset.py
-  ```
-* Output dari script ini adalah berkas data ter-preprocessing **`dataset_50k_balanced_malware2.csv`** yang disimpan otomatis di dalam folder `Dataset/`.
+### Langkah 1: Unduh Dataset Asli & Pembuatan Dataset Seimbang 50k (`create_50k_balanced_dataset.py`)
+1. **Unduh Dataset Asli (IoT-23)**:
+   Unduh berkas skenario malware dari [Stratosphere IPS IoT-23 Dataset](https://www.stratosphereips.org/datasets-iot23):
+   * **CTU-17** (CTU-IoT-1-1)
+   * **CTU-7** (CTU-IoT-2-1)
+   * **CTU-34** (CTU-IoT-34-1)
+   * **CTU-35** (CTU-IoT-35-1)
+2. **Tempatkan Berkas pada Folder `Dataset/`**:
+   Ekstrak dan tempatkan folder log mentah hasil unduhan (`conn.log.labeled`) ke dalam direktori **`Dataset/`** pada proyek Anda.
+3. **Jalankan Preprocessing & Feature Engineering**:
+   Jalankan script Python berikut di terminal untuk pra-pemrosesan data, penyaringan anomali, rekayasa fitur (*feature engineering*), serta penyeimbangan data 50,000 baris:
+   ```bash
+   python create_50k_balanced_dataset.py
+   ```
+* Output akhir dari langkah ini adalah berkas **`Dataset/dataset_50k_balanced_malware2.csv`** yang siap digunakan untuk pelatihan model AI.
 
 ### Langkah 2: Pelatihan Model & Analisis SHAP (`comparison_full_shap_asli.ipynb`)
 Tahap selanjutnya adalah melakukan eksperimen pemodelan Machine Learning, tuning hyperparameter, evaluasi metrik performa komparatif, serta analisis XAI (SHAP):
